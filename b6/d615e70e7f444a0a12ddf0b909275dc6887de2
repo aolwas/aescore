@@ -1,0 +1,180 @@
+src/judge.rs
+  s_baedaee6a17d2a::t_72e3a8bfc12884 39
+  s_baedaee6a17d2a::t_629f84cb7c7ff7 76-77,81-82,85
+  s_baedaee6a17d2a::t_f09c5ec1cddd5d 1-2,4-11,15,17,33,36-38,40,44-68,83-84
+  s_baedaee6a17d2a::t_daf4c1c6dd3e32 3,12-14,16,18-19,31,34-35,41,69-75,78-80,86-89
+  s_baedaee6a17d2a::t_ebecbf4c6720f2 20-30,32,42-43
+src/discover.rs
+  s_baedaee6a17d2a::t_e29263bb2536c4 1-26,28-44,52-53,59-125,127,130-144
+  s_baedaee6a17d2a::t_bf76315bd40013 27
+  s_baedaee6a17d2a::t_6c0f1140f973af 45-51,54-58,126,128-129
+assets/qwen3vl-2b-config.json
+  s_baedaee6a17d2a::t_5ebd062dee1df2 1-63
+src/composition/exposure.rs
+  s_baedaee6a17d2a::t_f1b23d0b77cd4c 1-18,20-65
+  s_baedaee6a17d2a::t_4277a3b83eb6e8 19
+assets/aes_head_vit_b32.json
+  s_baedaee6a17d2a::t_3113e8f5fbc4d3 1
+src/download.rs
+  s_baedaee6a17d2a::t_ef52ad1f33b78a 1-7
+src/composition/faces.rs
+  s_baedaee6a17d2a::t_5ec54c25fa207a 1-79
+build.rs
+  s_baedaee6a17d2a::t_fe1cbc8d4c6463 4-5
+  s_baedaee6a17d2a::t_d67045aa3624dd 1-3,6-17
+src/decode.rs
+  s_baedaee6a17d2a::t_bf76315bd40013 13
+  s_baedaee6a17d2a::t_d9716bf36fa653 6-7,43,48-50,70-71,76-85,87,90,96,98,102,106,110,114,122-126
+  s_baedaee6a17d2a::t_60d5ba048caf5c 1-5,8-12,14-42,44-47,51-69,72-75,86,88-89,91-95,103-105,107-109,111-113,115-121,127-219,221-257
+  s_baedaee6a17d2a::t_31486e810fcb3c 97,99-101
+  s_baedaee6a17d2a::t_e04b0187de910f 220
+src/composition/saliency.rs
+  s_baedaee6a17d2a::t_11a4c8f6e3e594 1-15,17-19,21-25,30-44,47-93,95-99
+  s_baedaee6a17d2a::t_f6bc66ec820aef 45,94
+  s_baedaee6a17d2a::t_069a03fa2564ae 46
+  s_baedaee6a17d2a::t_17cde99e351ac0 26-29
+  s_baedaee6a17d2a::t_185a39975d0954 16,20
+src/composition/negative_space.rs
+  s_baedaee6a17d2a::t_a6b56bfe525748 19-25,28,36,40
+  s_baedaee6a17d2a::t_d609958dc1dac0 26-27
+  s_baedaee6a17d2a::t_7bd153cce46536 1-8,14-18,37-39,41-72,74-76,78-84
+  s_baedaee6a17d2a::t_e36c147392a369 29-35
+  s_baedaee6a17d2a::t_17cde99e351ac0 9-13
+  s_baedaee6a17d2a::t_6406c504ec9b57 73,77
+src/models.rs
+  s_baedaee6a17d2a::t_185a39975d0954 275
+  s_baedaee6a17d2a::t_20a5046d14460c 155-161
+  s_baedaee6a17d2a::t_6618693e271dd8 299
+  s_baedaee6a17d2a::t_93ff13c44e3986 1-48,53-70,73-79,87-131,138-154,176-274,277-298,301-329,331-334,336-413,416,426-431,433-436
+  s_baedaee6a17d2a::t_4d84072a679f5a 414-415,417-425
+  s_baedaee6a17d2a::t_8ea1fe41abb5eb 162-164
+  s_baedaee6a17d2a::t_7575426effdfff 132-137
+  s_baedaee6a17d2a::t_d12be668e082c0 170
+  s_baedaee6a17d2a::t_d2ec97e68d157b 168-169,173-175
+  s_baedaee6a17d2a::t_27975b4240a52e 330
+  s_baedaee6a17d2a::t_e09d1bd2aae108 165-167,172
+  s_baedaee6a17d2a::t_e04b0187de910f 171
+  s_baedaee6a17d2a::t_069a03fa2564ae 276,300,335
+  s_baedaee6a17d2a::t_5245963ba3d9a1 49-52,71-72,80-86,432
+src/xmp.rs
+  s_baedaee6a17d2a::t_3577a067504bd9 333-344
+  s_baedaee6a17d2a::t_d4293bb3938650 489
+  s_baedaee6a17d2a::t_bf76315bd40013 35,37
+  s_baedaee6a17d2a::t_b0cd30c6049fc7 21
+  s_baedaee6a17d2a::t_b0ade6d07ded08 1-4,7-20,22-34,36,38-192,195,197-202,204-233,235-248,250-332,345-373,376-482,485-488
+  s_baedaee6a17d2a::t_5d876bfa364694 5-6
+  s_baedaee6a17d2a::t_89eb0e6b8109c2 203
+  s_baedaee6a17d2a::t_8f04cc62cba485 483
+  s_baedaee6a17d2a::t_ccb5a8268a14a5 193-194,196
+  s_baedaee6a17d2a::t_21b45978ec56c6 484
+  s_baedaee6a17d2a::t_f45c1550575730 234,249,374-375
+src/main.rs
+  s_baedaee6a17d2a::t_9b59e994e83f55 5
+  s_baedaee6a17d2a::t_c09e65eb66fc46 6-10,12-14
+  s_baedaee6a17d2a::t_88b86ca01cbfc9 11
+  s_baedaee6a17d2a::t_0523291231b13e 1-4,15-30
+src/cli.rs
+  s_baedaee6a17d2a::t_4dcc8cc69decbe 1-7,9-57,67-70,81-97,107-132,135-148,151-153,158-172,175-180
+  s_baedaee6a17d2a::t_88b86ca01cbfc9 58-66,133-134,149-150
+  s_baedaee6a17d2a::t_55042a36df7bd7 76-80,98-106,155-157
+  s_baedaee6a17d2a::t_069a03fa2564ae 8
+  s_baedaee6a17d2a::t_9b59e994e83f55 71-75,154
+  s_baedaee6a17d2a::t_629f84cb7c7ff7 173-174
+src/composition/mod.rs
+  s_baedaee6a17d2a::t_17cde99e351ac0 62-64,66,68
+  s_baedaee6a17d2a::t_8fdd5a7fa3570b 6,8,11,47-56,58-59,65,67,69-73,79-92
+  s_baedaee6a17d2a::t_e62f421cbf15d5 18,44-45
+  s_baedaee6a17d2a::t_c21d69f36a8b25 38-43,46
+  s_baedaee6a17d2a::t_beee1113753232 1-5,7,9-10,12-17,19-37,57,60-61,74-78,93-169
+src/composition/sharpness.rs
+  s_baedaee6a17d2a::t_a5b5d3472444ff 1-69
+src/composition/thirds.rs
+  s_baedaee6a17d2a::t_7a37ee84317214 1-10,12,16-17,24-37,44-45,51,56-57,69-75,78-162
+  s_baedaee6a17d2a::t_95bdac54b3013a 11,14-15,18-23
+  s_baedaee6a17d2a::t_c6ae5d34b01c25 13
+  s_baedaee6a17d2a::t_17cde99e351ac0 40-41
+  s_baedaee6a17d2a::t_f96c46415ecdbe 38-39,42-43,46-50,52-55,58-68,76-77
+src/calibrate.rs
+  s_baedaee6a17d2a::t_3eb277069b5277 1-79,83-84,87-126
+  s_baedaee6a17d2a::t_b287956ff9e705 80-82,85-86
+src/composition/lines.rs
+  s_baedaee6a17d2a::t_30e1a22e6673a2 1-31,37-38,40-42,45-52,54-280
+  s_baedaee6a17d2a::t_7165682ef88293 32
+  s_baedaee6a17d2a::t_1bea729331c4d1 33-36,39,43-44,53
+src/pipeline.rs
+  s_baedaee6a17d2a::t_88b86ca01cbfc9 27-28
+  s_baedaee6a17d2a::t_d2ec97e68d157b 39-43
+  s_baedaee6a17d2a::t_ccc6456825c6d6 141-148,150-155
+  s_baedaee6a17d2a::t_d25bf2cb9f2f64 319,321,323-332,334-367
+  s_baedaee6a17d2a::t_8de6298dbf2147 322,333
+  s_baedaee6a17d2a::t_e04b0187de910f 136-139
+  s_baedaee6a17d2a::t_9272449f1801d0 1-14,16-26,29-38,44-53,55-65,69-85,107-135,140,156-198,200-240,248-318
+  s_baedaee6a17d2a::t_03c9d4d9c89378 15
+  s_baedaee6a17d2a::t_2a78d176510791 98-99
+  s_baedaee6a17d2a::t_9141e368ab6f87 149,199,241-247
+  s_baedaee6a17d2a::t_5e0a1f7e343223 54,66-68,86-97,100-106
+  s_baedaee6a17d2a::t_4017c833c5a4c1 320
+src/composition/depth_sep.rs
+  s_baedaee6a17d2a::t_0c89367aaac3d9 72
+  s_baedaee6a17d2a::t_af11ab16d4fbbc 1-9,11-71,73-91,95-97
+  s_baedaee6a17d2a::t_f6bc66ec820aef 10,92-94
+Cargo.toml
+  s_baedaee6a17d2a::t_08314c3918adfd 29-30
+  s_ed91c1a6a199cd::t_76a6f82fc93302 1-2,4-5,7
+  s_baedaee6a17d2a::t_d5d1a1460b9e97 3,24-26,28
+  s_baedaee6a17d2a::t_24a953f4f0ee0d 9-12,14-23,39-40,42-48
+  s_baedaee6a17d2a::t_069a03fa2564ae 13
+  s_baedaee6a17d2a::t_b1d04b213f379a 33-34
+  s_baedaee6a17d2a::t_341a69c91b299e 31-32,35,38
+  s_baedaee6a17d2a::t_f9067024a3d4b7 27
+  s_ed91c1a6a199cd::t_258d2c9aa27d3e 6,8
+  s_baedaee6a17d2a::t_e9e03a4ae47d0f 41
+  s_baedaee6a17d2a::t_0c89367aaac3d9 36-37
+README.md
+  s_ed91c1a6a199cd::t_4e2aa8864607e8 97
+  s_baedaee6a17d2a::t_79737ba7c4dcfe 69-71,90-95
+  s_ed91c1a6a199cd::t_8c332b5e6da34f 63,83
+  s_b0a5d6df682e4f::t_79e96b8402ae5b 1-2,4-6,51,55-56,66
+  s_baedaee6a17d2a::t_4d84072a679f5a 12-13
+  s_baedaee6a17d2a::t_c401d5585e6423 3,64
+  s_baedaee6a17d2a::t_be9950d7f3e4de 7-11,14-25
+  s_baedaee6a17d2a::t_8bb0bbe500475a 26-50,52-54,72-73,75-76,78-79,81-82,84-86,88-89
+  s_ed91c1a6a199cd::t_71c6c69d75198e 57-62,65,67-68,74,77,80,87,96
+  s_ed91c1a6a199cd::t_afe9be7502b5f7 98-100
+src/composition/color.rs
+  s_baedaee6a17d2a::t_9ad7fe000a66b8 1-150
+Cargo.lock
+  s_baedaee6a17d2a::t_dc170e34888d77 1-2459
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b6d615e70e7f444a0a12ddf0b909275dc6887de2",
+  "prompts": {},
+  "sessions": {
+    "s_b0a5d6df682e4f": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a20291-4edd-736e-93b7-2fa164c11bd2",
+        "model": "mistral-large-4"
+      },
+      "human_author": "Maxime Cottret (aolwas) <maxime.cottret@gmail.com>"
+    },
+    "s_baedaee6a17d2a": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a2271e-f75c-72b2-8cfb-9e1ccd9cbbb7",
+        "model": "mistral-large-4"
+      },
+      "human_author": "Maxime Cottret (aolwas) <maxime.cottret@gmail.com>"
+    },
+    "s_ed91c1a6a199cd": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a20202-266b-734e-9028-ff9992ad1593",
+        "model": "mistral-medium-3.5"
+      },
+      "human_author": "Maxime Cottret (aolwas) <maxime.cottret@gmail.com>"
+    }
+  }
+}
