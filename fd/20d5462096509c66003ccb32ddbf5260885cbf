@@ -1,0 +1,21 @@
+README.md
+  s_baedaee6a17d2a::t_4ecbbe7ba21a10 46-95
+  s_baedaee6a17d2a::t_981552c3533e48 21-23
+  s_baedaee6a17d2a::t_f975bda4f42cb9 96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fd20d5462096509c66003ccb32ddbf5260885cbf",
+  "prompts": {},
+  "sessions": {
+    "s_baedaee6a17d2a": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a2271e-f75c-72b2-8cfb-9e1ccd9cbbb7",
+        "model": "mistral-large-4"
+      },
+      "human_author": "Maxime Cottret (aolwas) <maxime.cottret@gmail.com>"
+    }
+  }
+}
