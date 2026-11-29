@@ -14,6 +14,19 @@ A **pure Rust CLI tool** for local aesthetic & composition scoring of photos. Wo
   - **U²-Net (u2netp)** → saliency map (spectral-residual fallback if unavailable)
   - **Depth Anything V2 Small** → subject/background depth separation
   - **YuNet** → face detection (size, thirds position, count)
+  - **TOPIQ-NR (KonIQ-10k)** → learned no-reference *technical* quality score 0–100
+    (catches blur/noise/bad exposure/artifacts that pure heuristics miss)
+  - **MobileCLIP-S1 (vision + text)** → zero-shot keep/reject prompts catch semantic
+    garbage (pocket shots, finger/strap obstruction) that pixel math can't see
+
+- **Fast RAW path**: RAW files are scored from their embedded JPEG preview
+  (mmap + SOI/EOI scan, ~20 ms vs ~400 ms demosaic — same trick RapidRAW uses as
+  fallback). `--full-raw` forces full demosaic.
+- **Stage-0 short-circuit**: near-black flat frames (lens cap / pocket shot),
+  near-white flat frames, >92% blown/crushed frames are rejected before any ONNX
+  model runs (~0.5 ms).
+- **Benchmark mode**: `AESCORE_BENCH=1 aescore score …` prints photos/sec and
+  p50/p95/p99 latency.
 - **Deterministic composition & technical metrics** (each with a 0–100 score + reason):
   subject placement vs. rule-of-thirds (saliency centroid + symmetry), horizon tilt & leading
   lines (custom Canny + Hough), negative space, color harmony (complementary/analogous/triadic),
@@ -73,6 +86,31 @@ Every photo goes through the same pipeline (parallelized across cores with Rayon
    `PIPELINE_VERSION` (currently 5) is stamped into every sidecar so score changes across
    versions are detectable.
 
+### Defect detection (erroneous shots)
+
+Separate from the aesthetic score, aescore flags **operator mistakes** — wrong camera
+parameters, unsteady shots — as defects. Each defect gets an `aescore-defect-<name>` tag
+(search it in RapidRAW's library box, e.g. `aescore-defect-motion-blur`) and is listed in
+`aescore:Defects`:
+
+| Defect tag | Detects | How |
+|---|---|---|
+| `aescore-defect-blown-highlights` | overexposed / clipped highlights | >1% of pixels at luma 250+ |
+| `aescore-defect-crushed-shadows` | blocked-up shadows | >1% of pixels at luma 0–5 |
+| `aescore-defect-high-noise` | extreme ISO / noisy exposure | high-frequency variance in flat blocks |
+| `aescore-defect-motion-blur` | camera shake (unsteady shot) | low Laplacian variance + **FFT spectrum anisotropy** (directional smear in the 2D power spectrum, 8 orientations) |
+| `aescore-defect-defocus-blur` | missed focus / defocus | low Laplacian variance, isotropic spectrum |
+| `aescore-defect-low-technical-quality` | any learned technical failure | TOPIQ-NR (KonIQ) score < 30/100 — catches blur/noise/exposure/artifacts the heuristics miss |
+| `aescore-defect-semantic-reject` | pocket shot / obstruction / messy frame | MobileCLIP-S1 zero-shot: reject-prompt probability > 0.55 |
+| `aescore-defect-pocket-or-lenscap` | lens cap on / pocket shot | stage-0: flat near-black frame (std < 6, mean < 20) |
+| `aescore-defect-blown-frame` | fully blown frame | stage-0: flat near-white frame (std < 6, mean > 235) |
+
+Blur thresholds are calibrated on a 57-image LX5 night set (Laplacian variance spans 64–272 at
+2048 px; blurry cluster 96–125, sharp ≥127) and cross-checked with TOPIQ-NR. RapidRAW's auto-cull
+blur metric (Laplacian variance on a 720 px thumb, threshold 100) rescales to ~809 at 2048 px —
+far too high for small sensors, which is why aescore uses the data-driven cut plus the learned
+TOPIQ signal.
+
 ### What gets written to the XMP sidecar
 
 | Field | Meaning |
@@ -82,14 +120,16 @@ Every photo goes through the same pipeline (parallelized across cores with Rayon
 | `dc:subject` tags | `aescore` marker, a score bucket (`aescore-90+`, `aescore-70-89`, `aescore-50-69`, `aescore-30-49`, `aescore-0-29`), and one `aescore-issue-<stage>` tag per stage scoring < 50 |
 | `aescore:OverallScore` / `CompositionScore` / `TechnicalScore` | 0–100 group scores |
 | `aescore:Breakdown` | JSON string: every stage's score + reason + `pipeline_version` |
-| `aescore:PipelineVersion` | pipeline version (5) |
+| `aescore:Defects` | JSON array of detected defects (name, severity 0–100, detail) |
+| `aescore:PipelineVersion` | pipeline version (6) |
 
 ### Reading the results in RapidRAW
 
 - **Sort** by rating or color label in the library View Options.
 - **Filter** by minimum rating / color label.
 - **Search** in the library search box (matches tags): `aescore` → all scored photos,
-  `aescore-70-89` → the 70–89 band, `aescore-issue-exposure` → photos with an exposure problem.
+  `aescore-70-89` → the 70–89 band, `aescore-issue-exposure` → photos with an exposure problem,
+  `aescore-defect-motion-blur` → unsteady shots, `aescore-defect-blown-highlights` → overexposed.
 - **Hide Rejected** (flag filter) after `--reject-low` runs.
 - All of this works because RapidRAW reads `xmp:Rating`/`xmp:Label`/`dc:subject` back from the
   `.xmp` sidecar (XMP Metadata Sync is on by default).
@@ -118,6 +158,12 @@ aescore score --no-create /path/to/photos
 
 # Force re-scoring, 8 workers, human-readable breakdown
 aescore score -f -w 8 --explain /path/to/photos
+
+# Full RAW demosaic instead of embedded preview (slower, true sensor data)
+aescore score --full-raw /path/to/photos
+
+# Benchmark: photos/sec + p50/p95/p99 latency
+AESCORE_BENCH=1 aescore score -f /path/to/photos -o stdout
 
 # Mark photos below 30 as rejected (xmp:Rating=-1)
 aescore score --reject-low --reject-threshold 30 /path/to/photos

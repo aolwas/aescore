@@ -134,6 +134,10 @@ fn subject_tags(report: &ScoreReport) -> Vec<String> {
             tags.push(format!("aescore-issue-{}", s.name));
         }
     }
+    // Defect tags: operator mistakes (searchable as aescore-defect-*).
+    for d in &report.defects {
+        tags.push(format!("aescore-defect-{}", d.name));
+    }
     tags
 }
 
@@ -167,6 +171,7 @@ fn fresh_xpacket(report: &ScoreReport, rating: i8, label: Option<&str>) -> Strin
          \x20  <aescore:CompositionScore>{comp}</aescore:CompositionScore>\n\
          \x20  <aescore:TechnicalScore>{tech}</aescore:TechnicalScore>\n\
          \x20  <aescore:PipelineVersion>{pv}</aescore:PipelineVersion>\n\
+         \x20  <aescore:Defects>{defects}</aescore:Defects>\n\
          \x20  <aescore:Breakdown>{breakdown}</aescore:Breakdown>\n\
          \x20 </rdf:Description>\n\
          \x20</rdf:RDF>\n\
@@ -180,6 +185,7 @@ fn fresh_xpacket(report: &ScoreReport, rating: i8, label: Option<&str>) -> Strin
         comp = report.composition,
         tech = report.technical,
         pv = report.pipeline_version,
+        defects = escape(&serde_json::to_string(&report.defects).unwrap_or_default()),
         breakdown = escape(&breakdown),
     )
 }
@@ -337,21 +343,25 @@ fn set_aescore_block(content: &str, report: &ScoreReport) -> String {
         "CompositionScore",
         "TechnicalScore",
         "PipelineVersion",
+        "Defects",
         "Breakdown",
     ] {
         out = remove_simple_element(&out, "aescore", tag);
     }
     // ...then insert the fresh block.
+    let defects_json = serde_json::to_string(&report.defects).unwrap_or_default();
     let block = format!(
         "<aescore:OverallScore>{}</aescore:OverallScore>\n  \
          <aescore:CompositionScore>{}</aescore:CompositionScore>\n  \
          <aescore:TechnicalScore>{}</aescore:TechnicalScore>\n  \
          <aescore:PipelineVersion>{}</aescore:PipelineVersion>\n  \
+         <aescore:Defects>{}</aescore:Defects>\n  \
          <aescore:Breakdown>{}</aescore:Breakdown>",
         report.overall,
         report.composition,
         report.technical,
         report.pipeline_version,
+        escape(&defects_json),
         escape(&breakdown)
     );
     insert_element(&out, "aescore", "OverallScore", &block)
@@ -432,6 +442,7 @@ mod tests {
                 score: 40,
                 reason: "dark".into(),
             }],
+            defects: vec![],
             pipeline_version: 1,
         }
     }

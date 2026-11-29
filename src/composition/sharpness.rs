@@ -4,18 +4,14 @@ use image::GrayImage;
 
 use super::StageOutput;
 
-pub fn sharpness(gray: &GrayImage) -> StageOutput {
+/// Raw Laplacian variance (shared with defect detection).
+pub fn laplacian_variance(gray: &GrayImage) -> f64 {
     let (w, h) = gray.dimensions();
     if w < 3 || h < 3 {
-        return StageOutput {
-            name: "sharpness",
-            score: 0,
-            reason: "image too small".into(),
-        };
+        return 0.0;
     }
     let (gw, gh) = (w as usize, h as usize);
     let px = gray.as_raw();
-
     let mut sum = 0.0f64;
     let mut n = 0usize;
     let mut vals = Vec::with_capacity((gw - 2) * (gh - 2));
@@ -33,7 +29,19 @@ pub fn sharpness(gray: &GrayImage) -> StageOutput {
         }
     }
     let mean = sum / n as f64;
-    let var = vals.iter().map(|v| (v - mean) * (v - mean)).sum::<f64>() / n as f64;
+    vals.iter().map(|v| (v - mean) * (v - mean)).sum::<f64>() / n as f64
+}
+
+pub fn sharpness(gray: &GrayImage) -> StageOutput {
+    let (w, h) = gray.dimensions();
+    if w < 3 || h < 3 {
+        return StageOutput {
+            name: "sharpness",
+            score: 0,
+            reason: "image too small".into(),
+        };
+    }
+    let var = laplacian_variance(gray);
 
     // Log-normalized: variance 1000 ≈ very sharp for photos, < 20 ≈ blurry.
     let norm = ((var + 1.0).log10() / 3.5).min(1.0); // log10(1001)≈3.5
@@ -54,7 +62,7 @@ mod tests {
     #[test]
     fn sharp_beats_blurry() {
         let mut sharp = GrayImage::new(200, 200);
-        let mut blurry = GrayImage::from_pixel(200, 200, Luma([128]));
+        let blurry = GrayImage::from_pixel(200, 200, Luma([128]));
         for y in 0..200u32 {
             for x in 0..200u32 {
                 let v = if (x + y) % 2 == 0 { 255u8 } else { 0u8 };

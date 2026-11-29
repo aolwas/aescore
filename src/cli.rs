@@ -55,6 +55,11 @@ pub enum Command {
         #[arg(long)]
         explain: bool,
 
+        /// Decode RAW files fully (demosaic) instead of using the embedded JPEG
+        /// preview. Slower (~1-2 s/RAW) but scores the true sensor data.
+        #[arg(long)]
+        full_raw: bool,
+
         /// VLM judge mode: after scoring, re-score the top N images with a local
         /// quantized VLM and attach a natural-language rationale (feature `judge`).
         #[arg(long, requires = "top")]
@@ -132,6 +137,7 @@ impl Cli {
                 explain,
                 judge,
                 top,
+                full_raw,
                 verbose,
             } => {
                 if *verbose >= 2 {
@@ -148,6 +154,7 @@ impl Cli {
                     explain: *explain,
                     judge: *judge,
                     top: *top,
+                    full_raw: *full_raw,
                 };
                 pipeline::run_score(paths, &config)
             }
@@ -172,6 +179,7 @@ impl Cli {
                     explain: false,
                     judge: false,
                     top: None,
+                    full_raw: false,
                 };
                 pipeline::run_watch(paths, &config)
             }

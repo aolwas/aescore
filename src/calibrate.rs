@@ -47,10 +47,13 @@ pub fn run(dir: &Path) -> Result<()> {
             .and_then(|e| models::aesthetic_head(&e).ok())
             .map(|s| ((s - 1.0) / 9.0 * 100.0).round() as u8);
 
+        let sharp_var = composition::sharpness::laplacian_variance(&gray);
+        let defects = composition::defects::detect(&analysis, &gray, sharp_var);
         let report = composition::score_image(&ScoreInput {
             analysis: &analysis,
             full_gray: &gray,
             learned,
+            defects: Some(defects),
         });
 
         mos.push(mos_v);

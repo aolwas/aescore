@@ -3,6 +3,7 @@
 //! Phase 1: deterministic heuristics only (no learned model yet).
 
 pub mod color;
+pub mod defects;
 pub mod depth_sep;
 pub mod exposure;
 pub mod faces;
@@ -15,7 +16,7 @@ pub mod thirds;
 use serde::Serialize;
 
 /// Pipeline version: bump on any metric or weight change (invalidates cached scores in XMP).
-pub const PIPELINE_VERSION: u32 = 5;
+pub const PIPELINE_VERSION: u32 = 6;
 
 /// One metric's output: a 0–100 sub-score plus a short human-readable reason.
 #[derive(Debug, Clone, Serialize)]
@@ -32,6 +33,7 @@ pub struct ScoreReport {
     pub composition: u8,
     pub technical: u8,
     pub stages: Vec<StageOutput>,
+    pub defects: Vec<defects::Defect>,
     pub pipeline_version: u32,
 }
 
@@ -53,6 +55,8 @@ pub struct ScoreInput<'a> {
     pub full_gray: &'a image::GrayImage,
     /// Learned aesthetic score 0-100 from the CLIP+LAION head (if available).
     pub learned: Option<u8>,
+    /// Pre-computed defect list (exposure/noise/blur), if the pipeline ran it.
+    pub defects: Option<Vec<defects::Defect>>,
 }
 
 /// Run all stages and fuse into a report.
@@ -91,11 +95,16 @@ pub fn score_image(input: &ScoreInput) -> ScoreReport {
 
     stages.extend_from_slice(&[sal, thirds, lines, depth, faces, negspace, color_stage, exposure, sharp]);
 
+    // Defect detection (operator mistakes): needs the raw Laplacian variance, so
+    // recompute cheaply here from the sharpness stage is not possible — pipeline passes it in.
+    let defects = input.defects.clone().unwrap_or_default();
+
     ScoreReport {
         overall: overall.clamp(0, 100),
         composition,
         technical,
         stages,
+        defects,
         pipeline_version: PIPELINE_VERSION,
     }
 }

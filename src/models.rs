@@ -45,6 +45,30 @@ pub const MODELS: &[ModelSpec] = &[
         file: "u2netp.onnx",
     },
     ModelSpec {
+        name: "mobileclip-s1-vision",
+        url: "https://huggingface.co/Xenova/mobileclip_s1/resolve/main/onnx/vision_model.onnx",
+        sha256: "5dece7da38f907d440f91c86cca841919c5a1affd2329ca0e94f8593fd0bfbfb",
+        file: "mobileclip_s1_vision.onnx",
+    },
+    ModelSpec {
+        name: "mobileclip-s1-text",
+        url: "https://huggingface.co/Xenova/mobileclip_s1/resolve/main/onnx/text_model.onnx",
+        sha256: "33b298fe97cfc9007e2a067fc8b5f8ae63689a161b4b72c9944e5078c1139b47",
+        file: "mobileclip_s1_text.onnx",
+    },
+    ModelSpec {
+        name: "mobileclip-s1-tokenizer",
+        url: "https://huggingface.co/Xenova/mobileclip_s1/resolve/main/tokenizer.json",
+        sha256: "72ed5c96db5729294468543e4bc75fce14ca63f58e37300290189ba1c1e52b85",
+        file: "mobileclip_tokenizer.json",
+    },
+    ModelSpec {
+        name: "topiq-nr-koniq",
+        url: "https://huggingface.co/nocturna/topiq-nr-koniq-onnx/resolve/main/model.onnx",
+        sha256: "9aa87559a8b8f6084ed5ab5eb0d489e1351ec9ad7e733213cdff14a5dccf34c2",
+        file: "topiq_nr_koniq.onnx",
+    },
+    ModelSpec {
         name: "laion-aesthetic-head",
         // Vendored in-repo (converted from LAION-AI/aesthetic-predictor
         // sa_0_4_vit_b_32_linear.pth, MIT/CC-BY-NC training data — see README).
@@ -74,8 +98,14 @@ pub fn ensure_model(spec: &ModelSpec) -> Result<PathBuf> {
     let dir = cache_dir();
     std::fs::create_dir_all(&dir)?;
     let path = dir.join(spec.file);
-    if path.is_file() && verify_sha256(&path, spec.sha256)? {
-        return Ok(path);
+    if path.is_file() {
+        match verify_sha256(&path, spec.sha256) {
+            Ok(true) => return Ok(path),
+            _ => {
+                tracing::warn!("{} failed sha256, re-downloading", spec.file);
+                let _ = std::fs::remove_file(&path);
+            }
+        }
     }
     if spec.url.is_empty() {
         // Vendored asset: copy from the crate's assets/ dir (path relative to CARGO_MANIFEST_DIR).
@@ -96,7 +126,7 @@ fn verify_sha256(path: &Path, expected: &str) -> Result<bool> {
     let data = std::fs::read(path)?;
     let mut h = Sha256::new();
     h.update(&data);
-    Ok(hex::encode(h.finalize()) == expected)
+    Ok(hex::encode(h.finalize()).eq_ignore_ascii_case(expected))
 }
 
 fn download(spec: &ModelSpec, dest: &Path) -> Result<()> {
@@ -149,6 +179,30 @@ fn environment() -> &'static Environment {
     })
 }
 
+thread_local! {
+    static TEXT_CPU: std::cell::RefCell<Option<Session>> = std::cell::RefCell::new(None);
+}
+
+fn text_cpu_session() -> Result<std::sync::Arc<std::sync::Mutex<Session>>> {
+    // Reuse shared infra but force CPU: build a CPU-only session once per thread is
+    // wasteful; instead keep one global CPU session for the text model.
+    static CPU_TEXT: std::sync::OnceLock<std::sync::Mutex<Option<std::sync::Arc<std::sync::Mutex<Session>>>>> = std::sync::OnceLock::new();
+    let cell = CPU_TEXT.get_or_init(|| std::sync::Mutex::new(None));
+    let mut guard = cell.lock().unwrap();
+    if let Some(s) = &*guard {
+        return Ok(s.clone());
+    }
+    let spec = MODELS.iter().find(|m| m.name == "mobileclip-s1-text").unwrap();
+    let path = ensure_model(spec)?;
+    let sb = ort::session::Session::builder(environment())?;
+    let mut sb = sb
+        .with_execution_providers(vec![ort::ep::CPU::default().into()])
+        .map_err(|e| anyhow!("ep: {e:?}"))?;
+    let sess = std::sync::Arc::new(std::sync::Mutex::new(sb.commit_from_file(&path)?));
+    *guard = Some(sess.clone());
+    Ok(sess)
+}
+
 fn new_session(path: &Path) -> Result<Session> {
     let mut sb = ort::session::Session::builder(environment())
         .context("ort session builder")?;
@@ -178,54 +232,68 @@ fn new_session(path: &Path) -> Result<Session> {
 }
 
 thread_local! {
-    static SESSIONS: std::cell::RefCell<HashMap<&'static str, Session>> =
+    static SESSIONS: std::cell::RefCell<HashMap<&'static str, std::sync::Arc<std::sync::Mutex<Session>>>> =
         std::cell::RefCell::new(HashMap::new());
 }
 
-/// Get (or lazily create) the session for a model on this thread.
+/// Process-wide shared sessions: one session per model, guarded by a mutex, so all
+/// rayon workers share the loaded model instead of each paying ~0.5-1.5 s to load.
+static SHARED: std::sync::OnceLock<std::sync::Mutex<HashMap<&'static str, std::sync::Arc<std::sync::Mutex<Session>>>>> =
+    std::sync::OnceLock::new();
+
+fn shared_sessions() -> &'static std::sync::Mutex<HashMap<&'static str, std::sync::Arc<std::sync::Mutex<Session>>>> {
+    SHARED.get_or_init(|| std::sync::Mutex::new(HashMap::new()))
+}
+
+/// Ensure the model has a shared session (loads once process-wide).
 pub fn session(name: &'static str) -> Result<()> {
-    SESSIONS.with(|s| {
-        let mut map = s.borrow_mut();
-        if map.contains_key(name) {
-            return Ok(());
-        }
-        let spec = MODELS.iter().find(|m| m.name == name).ok_or_else(|| anyhow!("unknown model {name}"))?;
-        let path = ensure_model(spec)?;
-        let sess = new_session(&path)?;
-        map.insert(name, sess);
-        Ok(())
-    })
+    let map = shared_sessions().lock().unwrap();
+    if map.contains_key(name) {
+        return Ok(());
+    }
+    drop(map);
+    let spec = MODELS.iter().find(|m| m.name == name).ok_or_else(|| anyhow!("unknown model {name}"))?;
+    let path = ensure_model(spec)?;
+    let sess = std::sync::Arc::new(std::sync::Mutex::new(new_session(&path)?));
+    shared_sessions().lock().unwrap().insert(name, sess);
+    Ok(())
+}
+
+/// Get the shared session handle for a model.
+fn shared(model: &'static str) -> Result<std::sync::Arc<std::sync::Mutex<Session>>> {
+    session(model)?;
+    shared_sessions()
+        .lock()
+        .unwrap()
+        .get(model)
+        .cloned()
+        .ok_or_else(|| anyhow!("no session {model}"))
 }
 
 /// Run a model with a single f32 NCHW input; returns (output_name, shape, data) list.
 pub fn run_f32(model: &'static str, input_name: &str, arr: Array4<f32>) -> Result<Vec<(String, Vec<usize>, Vec<f32>)>> {
-    SESSIONS.with(|s| {
-        session(model)?;
-        let mut map = s.borrow_mut();
-        let sess = map.get_mut(model).ok_or_else(|| anyhow!("no session {model}"))?;
-        let tensor = Tensor::<f32>::from_array(arr).context("tensor from array")?;
-        let mut inputs: HashMap<&str, ort::value::Value> = HashMap::new();
-        inputs.insert(input_name, tensor.into());
-        let outputs = sess.run(inputs).context("onnx run")?;
-        let mut out = Vec::new();
-        for (n, o) in outputs.iter() {
-            let a = o.try_extract_array::<f32>().context("extract output")?;
-            out.push((n.to_string(), a.shape().to_vec(), a.iter().cloned().collect()));
-        }
-        Ok(out)
-    })
+    let sess = shared(model)?;
+    let mut sess = sess.lock().unwrap();
+    let tensor = Tensor::<f32>::from_array(arr).context("tensor from array")?;
+    let mut inputs: HashMap<&str, ort::value::Value> = HashMap::new();
+    inputs.insert(input_name, tensor.into());
+    let outputs = sess.run(inputs).context("onnx run")?;
+    let mut out = Vec::new();
+    for (n, o) in outputs.iter() {
+        let a = o.try_extract_array::<f32>().context("extract output")?;
+        out.push((n.to_string(), a.shape().to_vec(), a.iter().cloned().collect()));
+    }
+    Ok(out)
 }
 
 /// Input name of a model's first input (cached sessions only; call after `session()`).
 pub fn first_input_name(model: &'static str) -> Result<String> {
-    SESSIONS.with(|s| {
-        let map = s.borrow();
-        let sess = map.get(model).ok_or_else(|| anyhow!("no session {model}"))?;
-        sess.inputs()
-            .first()
-            .map(|i| i.name().to_string())
-            .ok_or_else(|| anyhow!("model {model} has no inputs"))
-    })
+    let sess = shared(model)?;
+    let sess = sess.lock().unwrap();
+    sess.inputs()
+        .first()
+        .map(|i| i.name().to_string())
+        .ok_or_else(|| anyhow!("model {model} has no inputs"))
 }
 
 // ---------------------------------------------------------------------------
@@ -268,6 +336,132 @@ pub fn aesthetic_head(emb: &[f32]) -> Result<f32> {
         s += wi.as_f64().unwrap() as f32 * emb.get(i).copied().unwrap_or(0.0);
     }
     Ok(s.clamp(1.0, 10.0))
+}
+
+/// MobileCLIP-S1 zero-shot semantic scoring: image embedding vs. prompt list.
+/// `prompts` are pre-tokenized externally? No — tokenize here with the bundled tokenizer.
+pub fn mobileclip_vision_embed(img: &image::RgbImage) -> Result<Vec<f32>> {
+    const S: usize = 256;
+    let resized = image::imageops::resize(img, S as u32, S as u32, image::imageops::FilterType::Triangle);
+    let mut arr = Array4::<f32>::zeros((1, 3, S, S));
+    let mean = [0.48145466f32, 0.4578275, 0.40821073];
+    let std = [0.26862954f32, 0.26130258, 0.27577711];
+    for y in 0..S {
+        for x in 0..S {
+            let p = resized.get_pixel(x as u32, y as u32);
+            for c in 0..3 {
+                arr[[0, c, y, x]] = (p[c] as f32 / 255.0 - mean[c]) / std[c];
+            }
+        }
+    }
+    session("mobileclip-s1-vision")?;
+    let iname = first_input_name("mobileclip-s1-vision")?;
+    let out = run_f32("mobileclip-s1-vision", &iname, arr)?;
+    let emb = &out[0].2;
+    let norm = emb.iter().map(|v| v * v).sum::<f32>().sqrt().max(1e-9);
+    Ok(emb.iter().map(|v| v / norm).collect())
+}
+
+/// Encode a text prompt with MobileCLIP-S1 text tower → L2-normalized embedding.
+pub fn mobileclip_text_embed(prompt: &str) -> Result<Vec<f32>> {
+    session("mobileclip-s1-text")?;
+    let spec = MODELS.iter().find(|m| m.name == "mobileclip-s1-tokenizer").unwrap();
+    let tok_path = ensure_model(spec)?; // tokenizer.json is NOT an ONNX model; just ensure it's cached
+    let tokenizer = tokenizers::Tokenizer::from_file(&tok_path)
+        .map_err(|e| anyhow!("tokenizer: {e}"))?;
+    let enc = tokenizer
+        .encode(prompt, true)
+        .map_err(|e| anyhow!("encode: {e}"))?;
+    // Pad/truncate to CLIP context length 77 so even CoreML's dynamic-resize path is happy.
+    let mut ids: Vec<i64> = enc.get_ids().iter().map(|&i| i as i64).collect();
+    let eos = tokenizer.token_to_id("<|endoftext|>").or_else(|| tokenizer.token_to_id("</s>")).unwrap_or(49407) as i64;
+    ids.truncate(76);
+    ids.push(eos);
+    while ids.len() < 77 {
+        ids.push(0); // pad token
+    }
+    let arr = ndarray::Array2::<i64>::from_shape_vec((1, 77), ids)
+        .map_err(|e| anyhow!("shape: {e}"))?;
+    let tensor = Tensor::<i64>::from_array(arr).context("text tensor")?;
+    // Text tower: dedicated CPU session (CoreML EP chokes on dynamic seq len).
+    let sess = text_cpu_session()?;
+    let iname = {
+        let s = sess.lock().unwrap();
+        s.inputs().first().map(|i| i.name().to_string()).unwrap_or_else(|| "input_ids".into())
+    };
+    let mut sess = sess.lock().unwrap();
+    let mut inputs: HashMap<&str, ort::value::Value> = HashMap::new();
+    inputs.insert(&iname, tensor.into());
+    let outputs = sess.run(inputs).context("text run")?;
+    let mut emb = None;
+    for (_n, o) in outputs.iter() {
+        let a = o.try_extract_array::<f32>()?;
+        emb = Some(a.iter().cloned().collect::<Vec<f32>>());
+    }
+    let emb = emb.ok_or_else(|| anyhow!("no text output"))?;
+    let norm = emb.iter().map(|v| v * v).sum::<f32>().sqrt().max(1e-9);
+    Ok(emb.iter().map(|v| v / norm).collect())
+}
+
+/// Cache of prompt embeddings (computed once per process — text tower runs once per prompt).
+static PROMPT_EMBS: std::sync::OnceLock<std::sync::Mutex<HashMap<String, Vec<f32>>>> = std::sync::OnceLock::new();
+
+fn prompt_emb(prompt: &str) -> Result<Vec<f32>> {
+    let cache = PROMPT_EMBS.get_or_init(|| std::sync::Mutex::new(HashMap::new()));
+    if let Some(e) = cache.lock().unwrap().get(prompt) {
+        return Ok(e.clone());
+    }
+    let e = mobileclip_text_embed(prompt)?;
+    cache.lock().unwrap().insert(prompt.to_string(), e.clone());
+    Ok(e)
+}
+
+/// Zero-shot semantic keep/reject: softmax over cosine sims × logit_scale=100.
+/// Returns (keep_prob, reject_prob, best_reject_prompt).
+pub fn mobileclip_zs_score(img_emb: &[f32], keep_prompts: &[String], reject_prompts: &[String]) -> Result<(f32, f32, String)> {
+    let cos = |a: &[f32], b: &[f32]| -> f32 {
+        a.iter().zip(b).map(|(x, y)| x * y).sum::<f32>()
+    };
+    let mut keep_logits = Vec::new();
+    for p in keep_prompts {
+        keep_logits.push(cos(img_emb, &prompt_emb(p)?) * 100.0);
+    }
+    let mut reject_logits = Vec::new();
+    for p in reject_prompts {
+        reject_logits.push(cos(img_emb, &prompt_emb(p)?) * 100.0);
+    }
+    let softmax = |logits: &[f32]| -> Vec<f32> {
+        let max = logits.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
+        let exps: Vec<f32> = logits.iter().map(|l| (l - max).exp()).collect();
+        let sum: f32 = exps.iter().sum();
+        exps.iter().map(|e| e / sum).collect()
+    };
+    let kp = softmax(&keep_logits);
+    let rp = softmax(&reject_logits);
+    let keep_prob = kp.iter().sum::<f32>();
+    let (best_i, _) = rp.iter().enumerate().max_by(|a, b| a.1.partial_cmp(b.1).unwrap()).unwrap();
+    Ok((keep_prob, rp[best_i], reject_prompts[best_i].clone()))
+}
+
+/// TOPIQ-NR (KonIQ-10k, ResNet-50) no-reference technical quality score at 384×384.
+/// Output is ~0..1 (higher = better technical quality: sharpness, noise, exposure, artifacts).
+pub fn topiq_score(img: &image::RgbImage) -> Result<f32> {
+    const S: usize = 384;
+    let resized = image::imageops::resize(img, S as u32, S as u32, image::imageops::FilterType::Triangle);
+    let mut arr = Array4::<f32>::zeros((1, 3, S, S));
+    for y in 0..S {
+        for x in 0..S {
+            let p = resized.get_pixel(x as u32, y as u32);
+            for c in 0..3 {
+                // TOPIQ (pyiqa) preprocess: (x/255 - 0.5) * 2 roughly; use ImageNet-ish [-1,1]
+                arr[[0, c, y, x]] = (p[c] as f32 / 255.0 - 0.5) * 2.0;
+            }
+        }
+    }
+    session("topiq-nr-koniq")?;
+    let iname = first_input_name("topiq-nr-koniq")?;
+    let out = run_f32("topiq-nr-koniq", &iname, arr)?;
+    Ok(out[0].2[0].clamp(0.0, 1.0))
 }
 
 /// U²-Net saliency map at 320×320, returned as Vec<f32> in [0,1], row-major 320×320.

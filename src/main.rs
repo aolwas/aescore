@@ -8,6 +8,7 @@ pub mod composition;
 pub mod decode;
 pub mod discover;
 pub mod download;
+pub mod extract;
 pub mod judge;
 pub mod models;
 pub mod pipeline;
@@ -17,6 +18,7 @@ use anyhow::Result;
 use clap::Parser;
 use cli::Cli;
 
+#[allow(dead_code)]
 fn main() -> Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(
