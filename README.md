@@ -18,19 +18,9 @@ A **pure Rust CLI tool** for local aesthetic & composition scoring of photos. Wo
   subject placement vs. rule-of-thirds (saliency centroid + symmetry), horizon tilt & leading
   lines (custom Canny + Hough), negative space, color harmony (complementary/analogous/triadic),
   exposure, sharpness (Laplacian variance).
-- Fusion: `0.80·learned + 0.20·technical` (+ composition kept for explainability), weights
-  grid-searched on a 400-image AVA sample (Spearman 0.20 vs MOS; `aescore calibrate <dir>` to re-eval).
-
-
-
-- **Local aesthetic & composition scoring** (pure Rust, no cloud):
-  - Composition: subject placement vs. rule-of-thirds (saliency centroid + symmetry), horizon tilt
-    & leading lines (custom Canny + Hough), negative space, color harmony (hue histogram:
-    complementary/analogous/triadic).
-  - Technical: exposure (histogram clipping / midtone / contrast), sharpness (Laplacian variance
-    on full-res).
-  - Each metric emits a 0–100 sub-score **and a human-readable reason**; overall =
-    0.6·composition + 0.4·technical (weights calibrated on AVA in later phases — see PLAN.md).
+- Fusion: `0.80·learned + 0.20·technical` (composition still computed for explainability) —
+  see "How scoring works" below. Weights grid-searched on a 400-image AVA sample (Spearman 0.20
+  vs MOS; `aescore calibrate <dir>` to re-eval).
 - **Multi-format input**: JPEG/PNG via `image`, RAW (RW2, NEF, CR2, ARW, …) via `rawloader`
   with a real demosaic pipeline (black/white level, white balance, XYZ→camera matrix, bilinear
   CFA interpolation, sRGB gamma).
@@ -52,6 +42,57 @@ A **pure Rust CLI tool** for local aesthetic & composition scoring of photos. Wo
 - **Parallel**: Rayon worker pool honoring `-w/--workers`; per-file error isolation.
 - **Watch mode**: `aescore watch <dir>` scores newly arrived/changed images live.
 - Output modes: `-o xmp` (default), `-o jsonl`, `-o stdout`; `--dry-run`, `--explain`.
+
+## How scoring works
+
+Every photo goes through the same pipeline (parallelized across cores with Rayon):
+
+1. **Decode** — JPEG/PNG via `image`; RAW via `rawloader` + a demosaic (black/white level,
+   white balance, XYZ→camera matrix, bilinear CFA interpolation, sRGB gamma). The image is
+   downscaled to ≤1024 px for analysis; sharpness runs on a ≤2048 px grayscale.
+2. **Learned aesthetic score** — CLIP ViT-B/32 embeds the image (224×224, ImageNet-normalized,
+   L2-normalized 512-d vector); the LAION linear head maps it to 1–10, rescaled to **0–100**.
+3. **Nine explainable stages** — each emits a 0–100 sub-score **and a human-readable reason**
+   (visible with `--explain`, stored in `aescore:Breakdown`):
+
+   | Stage | Group | What it measures |
+   |---|---|---|
+   | `saliency` | composition | U²-Net saliency peak vs. background (clear subject = high) |
+   | `subject_placement` | composition | Saliency centroid vs. rule-of-thirds intersections; centered counts if the image is symmetric |
+   | `lines` | composition | Custom Canny + Hough: horizon tilt penalty (>15° bad), leading-diagonal bonus |
+   | `depth_separation` | composition | Depth-Anything-V2 subject-vs-background disparity + background edge simplicity |
+   | `faces` | composition | YuNet faces: size (ideal 2–15% of frame), position on thirds, single-subject bonus |
+   | `negative_space` | composition | Calm (low-saliency, low-texture) area fraction; ideal 25–65% |
+   | `color_harmony` | composition | Hue histogram: complementary / analogous / triadic relations + saturation balance |
+   | `exposure` | technical | Luma histogram: midtone placement, contrast, highlight/shadow clipping |
+   | `sharpness` | technical | Variance of Laplacian (log-normalized) |
+
+4. **Fusion** — `overall = 0.80·learned + 0.00·composition + 0.20·technical` (composition group
+   average is still computed and reported). Weights were grid-searched against MOS on a 400-image
+   AVA sample (Spearman 0.20); re-run `aescore calibrate <dir>` on your own data to re-tune.
+   `PIPELINE_VERSION` (currently 5) is stamped into every sidecar so score changes across
+   versions are detectable.
+
+### What gets written to the XMP sidecar
+
+| Field | Meaning |
+|---|---|
+| `xmp:Rating` | 0–5 stars from overall: 0–19→0, 20–39→1, 40–59→2, 60–74→3, 75–89→4, 90+→5. `-1` (reject) only with `--reject-low --reject-threshold N` |
+| `xmp:Label` | Color band from overall: 85+ Blue, 70–84 Green, 50–69 Yellow, 30–49 Orange, 1–29 Red, 0 none |
+| `dc:subject` tags | `aescore` marker, a score bucket (`aescore-90+`, `aescore-70-89`, `aescore-50-69`, `aescore-30-49`, `aescore-0-29`), and one `aescore-issue-<stage>` tag per stage scoring < 50 |
+| `aescore:OverallScore` / `CompositionScore` / `TechnicalScore` | 0–100 group scores |
+| `aescore:Breakdown` | JSON string: every stage's score + reason + `pipeline_version` |
+| `aescore:PipelineVersion` | pipeline version (5) |
+
+### Reading the results in RapidRAW
+
+- **Sort** by rating or color label in the library View Options.
+- **Filter** by minimum rating / color label.
+- **Search** in the library search box (matches tags): `aescore` → all scored photos,
+  `aescore-70-89` → the 70–89 band, `aescore-issue-exposure` → photos with an exposure problem.
+- **Hide Rejected** (flag filter) after `--reject-low` runs.
+- All of this works because RapidRAW reads `xmp:Rating`/`xmp:Label`/`dc:subject` back from the
+  `.xmp` sidecar (XMP Metadata Sync is on by default).
 
 ## Installation
 
