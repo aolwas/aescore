@@ -1,0 +1,48 @@
+[package]
+name = "aescore"
+version = "0.2.0"
+edition = "2021"
+authors = ["aolwas"]
+description = "Pure Rust CLI tool for aesthetic photo scoring with RAW and JPEG support"
+license = "MIT"
+readme = "README.md"
+
+[dependencies]
+anyhow = "1.0"
+clap = { version = "4.5", features = ["derive"] }
+kamadak-exif = "0.6"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+rawloader = "0.37"
+walkdir = "2.5"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["preserve_order"] }
+rayon = "1.10"
+indicatif = "0.17"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+notify = "8"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+sha2 = "0.10"
+hex = "0.4"
+ort = { version = "2.0.0-rc.15", features = ["download-binaries", "ndarray"] }
+ndarray = "0.17"
+
+[features]
+# Optional VLM "judge" mode: quantized small VLM via candle on Metal (adds ~2-3 GB RSS).
+# Off by default to keep the 16 GB budget; enable with --features judge.
+# judge mode currently composes rationales from stage reasons (no VLM yet); no extra deps needed
+judge = []
+
+# Route ONNX inference through Apple's Core ML execution provider (ANE+Metal).
+# Links via a weak stub for __isPlatformVersionAtLeast (see build.rs); CPU fallback always present.
+coreml-ep = ["ort/coreml"]
+
+[profile.release]
+
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+
+[dev-dependencies]
+tempfile = "3.10"
