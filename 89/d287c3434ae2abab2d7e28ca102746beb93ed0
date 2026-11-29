@@ -1,0 +1,92 @@
+README.md
+  s_baedaee6a17d2a::t_fc65ae7045e837 89-113,123-124
+  s_baedaee6a17d2a::t_6ece8c83d4793f 17-29,131-132,162-167
+src/calibrate.rs
+  s_baedaee6a17d2a::t_eca570bb06f688 50-51,56
+src/extract.rs
+  s_baedaee6a17d2a::t_18518a47802acc 11
+  s_baedaee6a17d2a::t_18417e392f834e 119-125,138
+  s_baedaee6a17d2a::t_a74cf92a637c21 1-10,12-118,126-137,139-153
+src/composition/mod.rs
+  s_baedaee6a17d2a::t_366ac4948d0876 6,19,36,58-59,98-101,107
+src/composition/defects.rs
+  s_baedaee6a17d2a::t_6a8c646aaaedad 188-193
+  s_baedaee6a17d2a::t_14ce40b0318651 209-264,269-272,283-289,304-346
+  s_baedaee6a17d2a::t_30dba28f37db85 186-187,207-208,347,378,384
+  s_baedaee6a17d2a::t_2ec494a1d8446a 375
+  s_baedaee6a17d2a::t_f00052e2b2c577 379
+  s_baedaee6a17d2a::t_5c982d2fecc65b 1-20,83-123,139-154,156-181,185,194,361-364,366-367,376-377,380-383,385-391,394,436,447-451,462-500,502-508
+  s_baedaee6a17d2a::t_deec3ce8261830 200,206
+  s_baedaee6a17d2a::t_390c42268d3acc 300-301,303
+  s_baedaee6a17d2a::t_bf1256fce74c24 137-138,155
+  s_baedaee6a17d2a::t_caf75acc9239fb 195-199,202-205
+  s_baedaee6a17d2a::t_4f3b9061170442 349-360,396-427
+  s_baedaee6a17d2a::t_c9bac32ff410b0 368-374
+  s_baedaee6a17d2a::t_467ebb811eb908 182-184,365
+  s_baedaee6a17d2a::t_7708d203409d21 265-268,273-282,290-299,302
+  s_baedaee6a17d2a::t_e3f9e8a8a054d8 21-82
+  s_baedaee6a17d2a::t_33d722106982c1 201
+  s_baedaee6a17d2a::t_a7393fe63121de 348
+  s_baedaee6a17d2a::t_b94110ccc7e999 501
+  s_baedaee6a17d2a::t_0abe116cf5addf 392-393,395,428-435,437-446,452-461
+  s_baedaee6a17d2a::t_4fb299fe6127e9 124-136
+  s_baedaee6a17d2a::t_c77bfe5325316b 509-513
+src/pipeline.rs
+  s_baedaee6a17d2a::t_5567818debd643 222,225-231
+  s_baedaee6a17d2a::t_5ee8f5d35471ea 191-193,251,256,331-333,350-352
+  s_baedaee6a17d2a::t_0abe116cf5addf 194-196
+  s_baedaee6a17d2a::t_bb3bb02b879802 310
+  s_baedaee6a17d2a::t_2ec494a1d8446a 243,246
+  s_baedaee6a17d2a::t_1db79dee904b1b 58-59,68,85-87,95-96
+  s_baedaee6a17d2a::t_07dbe4e0c8e9b5 42
+  s_baedaee6a17d2a::t_6669cfd443bc18 485
+  s_baedaee6a17d2a::t_755825156990d4 40-41
+  s_baedaee6a17d2a::t_dcbfcad8cd9716 502
+  s_baedaee6a17d2a::t_1c7f69f7b4aa21 244-245,248-250,306,360
+  s_baedaee6a17d2a::t_9f87ffd18d4c95 486-501
+  s_baedaee6a17d2a::t_094cb708f51117 110,503-540
+  s_baedaee6a17d2a::t_92ff2e9c9fba9f 161-163,175
+  s_baedaee6a17d2a::t_8ab8040b89ff7a 209-221,223-224,232-235,237-241,307,361
+  s_baedaee6a17d2a::t_ed8ce8bcc1f1c5 29,159-160,178
+  s_baedaee6a17d2a::t_4f3b9061170442 197-208,242,247
+  s_baedaee6a17d2a::t_d6b0e87865a2f5 164-174,259-262
+  s_baedaee6a17d2a::t_8433051703ac84 97-109,111,236
+src/composition/sharpness.rs
+  s_baedaee6a17d2a::t_b94110ccc7e999 65
+  s_baedaee6a17d2a::t_5ee8f5d35471ea 7-8,11,32-44
+Cargo.toml
+  s_baedaee6a17d2a::t_3bd9a795b15aa3 11
+src/xmp.rs
+  s_baedaee6a17d2a::t_2052025ed33873 137-140,174,188,346,352,358,364,445
+src/models.rs
+  s_baedaee6a17d2a::t_1c7f69f7b4aa21 66-70,107-108,444-465
+  s_baedaee6a17d2a::t_7b6960f96ed53a 182-197,199-205,386-387,404-416,427,431
+  s_baedaee6a17d2a::t_62dbbb95b667d2 50
+  s_baedaee6a17d2a::t_3bd9a795b15aa3 47-49,51-65,341-368,370-374,384,391-403,417-426,428-430,432-443
+  s_baedaee6a17d2a::t_f7679238c7ff56 235,239-248,250-270,275-286,291-296
+  s_baedaee6a17d2a::t_345595880b1b9e 375-383
+  s_baedaee6a17d2a::t_8fb4a880002d97 101-106,129,198,369,385,388-390,466
+src/cli.rs
+  s_baedaee6a17d2a::t_ed8ce8bcc1f1c5 58-62,140,157,182
+src/main.rs
+  s_baedaee6a17d2a::t_9732e35d0d3acd 21
+  s_baedaee6a17d2a::t_ed8ce8bcc1f1c5 11
+Cargo.lock
+  s_baedaee6a17d2a::t_1b22611a526fe0 19,31,37-50,128-133,197-205,236,285-299,313-324,403-446,457-487,548-556,589-594,697-708,718-719,934-939,992,999-1011,1044-1052,1141-1156,1182-1187,1220-1241,1290-1299,1401-1422,1490-1501,1566-1574,1619,1655-1660,1667-1676,1685-1704,1719,1753-1763,1774-1785,2090-2101,2108-2113,2226-2259,2417-2431,2438-2449,2567-2575,2775-2780,2810-2829
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "89d287c3434ae2abab2d7e28ca102746beb93ed0",
+  "prompts": {},
+  "sessions": {
+    "s_baedaee6a17d2a": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a2271e-f75c-72b2-8cfb-9e1ccd9cbbb7",
+        "model": "mistral-large-4"
+      },
+      "human_author": "Maxime Cottret (aolwas) <maxime.cottret@gmail.com>"
+    }
+  }
+}
